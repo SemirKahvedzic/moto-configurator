@@ -1,4 +1,4 @@
-"""Shared fixtures for the Car Configurator end-to-end tests.
+"""Shared fixtures for the Moto Configurator end-to-end tests.
 
 Run against a server you started yourself (``npm run dev`` or ``npm run build &&
 npm run start``)::
@@ -20,7 +20,7 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 
-VEHICLE_ID = "riverti-retromod"
+VEHICLE_ID = "sports-bike"
 
 
 @pytest.fixture(scope="session")

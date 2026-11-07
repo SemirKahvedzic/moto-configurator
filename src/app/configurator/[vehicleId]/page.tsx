@@ -18,12 +18,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!vehicle) return { title: "Vehicle not found", robots: { index: false } };
 
   const name = getVehicleDisplayName(vehicle);
-  // "BMW M2 (G87) Configurator", without the site-name suffix of the layout template.
+  // "Sports Bike Configurator", without the site-name suffix of the layout template.
   const title = `${name} Configurator`;
-  const scope =
-    vehicle.showPrices === false
-      ? "choose paint, exterior details, upholstery and stitching"
-      : "choose paint, wheels, interior, technology and packages with live pricing";
+  // "choose paint, exhaust colour, … and seat colour" from the vehicle's own option groups.
+  const groupNames = vehicle.categories.flatMap((category) => category.groups.map((group) => group.name.toLowerCase()));
+  const listed = groupNames.length > 1 ? `${groupNames.slice(0, -1).join(", ")} and ${groupNames.at(-1)}` : (groupNames[0] ?? "the options");
+  const scope = `choose ${listed}${vehicle.showPrices === false ? "" : " with live pricing"}`;
   // The scope plus the vehicle's first sentence (its description repeats the scope in prose).
   const intro = vehicle.description.split(/(?<=\.)\s/)[0];
   const description = `Configure the ${[name, vehicle.variant.replace(/\s*—\s*demo$/i, "")].filter(Boolean).join(" ")}: ${scope}. ${intro}`;
@@ -79,10 +79,9 @@ export default async function ConfiguratorPage({ params }: { params: Params }) {
               name,
               description: vehicle.description,
               image: vehicle.cameras.map((camera) => absoluteUrl(camera.imageUrl)),
-              // The coachbuilder's brand; the base car's maker is part of the model name.
               brand: { "@type": "Brand", name: SITE_NAME },
               model: vehicle.model,
-              category: "Automobile",
+              category: "Motorcycle",
               ...(vehicle.showPrices === false
                 ? {}
                 : {

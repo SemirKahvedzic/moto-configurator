@@ -1,0 +1,15 @@
+{
+  "vehicleId": "sports-bike",
+  "baseUrl": "http://localhost:3021",
+  "width": 1920,
+  "height": 1080,
+  "groups": {
+    "paint": ["paint-racing-red", "paint-pearl-white", "paint-titanium-grey", "paint-ocean-blue", "paint-stealth-black"],
+    "exhaust-color": ["exhaust-natural", "exhaust-black"],
+    "exhaust-material": ["exhaust-titanium", "exhaust-steel"],
+    "seat-material": ["seat-leather", "seat-alcantara"],
+    "seat-color": ["seat-black", "seat-tan"]
+  },
+  "cameras": ["left", "front", "right", "rear"],
+  "output": "public/renders/sports-bike/{paint}/{exhaust-color}/{exhaust-material}/{seat-material}/{seat-color}/{camera}.webp"
+}

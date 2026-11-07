@@ -181,7 +181,7 @@ Good to know:
 3. **Password:** remove `SITE_PASSWORD` (and `SITE_USERNAME`) when the configurator should be public. While it is set, every page, image and the 3D model ask for credentials and search engines are told not to index the site.
 4. **Address:** set `NEXT_PUBLIC_SITE_URL` to the final domain and redeploy.
 5. **Branding and texts:** logo in `public/brand/logo.svg`; site name, tagline and description in `src/lib/site.ts`; landing page in `src/app/page.tsx`; vehicle texts and option names in `src/data/vehicles/sports-bike.ts`.
-6. **Test:** open the configurator, switch views and 3D, pick options, share a link (paste it in WhatsApp to see the preview), send a test inquiry. Also try it on a phone over mobile data (3D loading time).
+6. **Test:** open the configurator, switch views and 3D, pick options, share a link (link previews in WhatsApp etc. only appear once the password is removed), send a test inquiry. Also try it on a phone over mobile data (3D loading time).
 
 ## Project structure
 
@@ -269,8 +269,7 @@ On Windows PowerShell set the variable first: `$env:E2E_BASE_URL = "http://local
 
 ## Known limitations and next steps
 
-- **Image set incomplete:** the renders in `public/renders/sports-bike` are not finished yet; until they are, the catalog unit test reports the missing images.
-- **End-to-end tests** (`tests/e2e`) still target the car configurator this project was built from and need to be rewritten for the motorcycle.
+- **Link previews behind the password:** while `SITE_PASSWORD` is set, WhatsApp, Viber, Facebook etc. cannot fetch the page, so shared links show no preview picture (the link itself works for anyone who has the password). The same applies to the motorcycle picture in the inquiry e-mail.
 - **Planned options:** frame colour, wheel colour, mirror colour, rear shock spring colour and windscreen tint. In the sample model the frame and wheels share one material and the mirrors are part of the black plastic, so the model has to be split first.
 - **3D on phones:** the model is about 22 MB (mostly geometry) and has to be reduced for fast loading on mobile.
 - Saved configurations live in the visitor's browser; share links carry the configuration in the URL. There is no server storage or user account yet (implement `ConfigurationRepository` against your API).

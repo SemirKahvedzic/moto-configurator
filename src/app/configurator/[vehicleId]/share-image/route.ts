@@ -36,7 +36,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ vehi
   if (!render || !logo) return new Response("Preview image unavailable", { status: 502 });
 
   const { width, height } = SHARE_IMAGE_SIZE;
-  const background = "#0f0f11";
+  const background = "#090b10";
   const logoHeight = 64;
   const mark = await sharp(logo, { density: 300 }).resize({ height: logoHeight }).png().toBuffer();
   // Renders have a transparent studio: trim it to the car (and its shadow) so the car fills the card,

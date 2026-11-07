@@ -25,7 +25,7 @@ export default function OpenGraphImage() {
           justifyContent: "space-between",
           padding: 72,
           color: "#F3F1EA",
-          background: "radial-gradient(90% 70% at 80% 100%, #2a2b30 0%, #121214 60%, #0b0b0d 100%)",
+          background: "radial-gradient(90% 70% at 80% 100%, #1c2533 0%, #0b0e14 60%, #090b10 100%)",
           fontFamily: "sans-serif",
         }}
       >
@@ -42,7 +42,7 @@ export default function OpenGraphImage() {
           </div>
           <div style={{ fontSize: 28, color: "#b9bbc2", maxWidth: 980, lineHeight: 1.35 }}>{SITE_DESCRIPTION}</div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 24, color: "#F0641E" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 24, color: "#5CC8FF" }}>
           <span>{vehicles.length === 1 ? "1 vehicle" : `${vehicles.length} vehicles`}</span>
           <span style={{ color: "#5c5e66" }}>·</span>
           <span style={{ color: "#b9bbc2" }}>{vehicles.map((v) => `${v.manufacturer} ${v.model}`).join("  ·  ")}</span>

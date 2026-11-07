@@ -64,19 +64,23 @@ export function ConfigurationSummary() {
               <VehicleModelViewer
                 vehicle={vehicle}
                 selections={selections}
-                cameraId="front-three-quarter"
+                cameraId={vehicle.cameras.find((camera) => camera.type === "exterior")?.id}
                 applyInterior={false}
                 backdrop={backdrop}
                 className="h-full w-full"
               />
               <span className="pointer-events-none absolute bottom-2 left-3 text-[10px] font-medium tracking-[0.18em] uppercase opacity-80">
-                {backdrop.scene ? "360° · drag to turn the car" : "360° · drag to rotate"}
+                {backdrop.scene ? "360° · drag to turn" : "360° · drag to rotate"}
               </span>
             </div>
           ) : (
             <div className={`grid gap-px bg-border ${images.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
               {images.map((image) => (
-                <figure key={image.camera.id} className="relative m-0 aspect-[4/3] bg-studio">
+                <figure
+                  key={image.camera.id}
+                  // One image (no interior views): the whole width at the renders' own 16:9, a little lower on larger screens.
+                  className={`relative m-0 bg-studio ${images.length > 1 ? "aspect-[4/3]" : "aspect-[16/9] sm:aspect-[2/1]"}`}
+                >
                   {/* Showroom: its photograph behind the car layer, both cropped alike (cover) so the car stands on its floor. */}
                   {image.camera.type === "exterior" && backdrop.scene && (
                     <Image
@@ -94,9 +98,11 @@ export function ConfigurationSummary() {
                     src={image.src}
                     alt={image.alt}
                     fill
-                    sizes="(min-width: 640px) 384px, 50vw"
+                    sizes={images.length > 1 ? "(min-width: 640px) 384px, 50vw" : "(min-width: 640px) 768px, 100vw"}
                     className="object-cover"
-                    unoptimized={image.src.endsWith(".svg")}
+                    // The renders are pre-sized WebP files: shown as they are, in full quality, from the browser cache
+                    // the stage already filled (the optimiser would scale them down and fetch them again).
+                    unoptimized
                     data-testid={`summary-image-${image.camera.type}`}
                   />
                   <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent" />
@@ -139,7 +145,7 @@ export function ConfigurationSummary() {
         <div className="shrink-0 px-5 py-5 sm:min-h-0 sm:flex-1 sm:shrink sm:overflow-y-auto">
           <DialogHeader className="mb-4">
             <DialogDescription>
-              {vehicle.isDemoData
+              {vehicle.isDemoData && showPrices
                 ? "All prices are illustrative demo values in EUR, not official manufacturer prices."
                 : showPrices
                   ? "Review your selections before saving or requesting an offer."
@@ -223,7 +229,7 @@ export function ConfigurationSummary() {
             </Button>
             <Button onClick={() => openDialog("request")}>
               <Send data-icon="inline-start" aria-hidden="true" />
-              Request information
+              Request a quote
             </Button>
           </div>
         </DialogFooter>

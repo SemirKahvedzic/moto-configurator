@@ -1,57 +1,55 @@
 "use client";
 
 import Link from "next/link";
-import { Bookmark, FolderOpen } from "lucide-react";
+import { Bookmark, FolderOpen, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { useConfiguratorStore } from "@/store/configuratorStore";
+import { cn } from "@/lib/utils";
 import { ResetButton } from "./ResetButton";
 import { ShareButton } from "./ShareButton";
-import { useVehicle } from "./hooks";
 
-/** Top bar: brand, vehicle name and secondary actions (load / save / share / reset). */
-export function ConfiguratorHeader() {
-  const vehicle = useVehicle();
+/** Round glass icon buttons; their text label stays for screen readers. */
+const iconButton =
+  "glass size-10 rounded-full p-0 text-studio-foreground hover:bg-white/12 hover:text-studio-foreground sm:size-11 [&>span]:sr-only [&_svg]:size-[18px]";
+
+interface ConfiguratorHeaderProps {
+  /** Desktop: the "Request a quote" button sits in the header (phones have it at the end of the options). */
+  showRequest: boolean;
+  className?: string;
+}
+
+/** Transparent top bar over the showroom: brand, load / save / share / reset and the request button. */
+export function ConfiguratorHeader({ showRequest, className }: ConfiguratorHeaderProps) {
   const openDialog = useConfiguratorStore((s) => s.openDialog);
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-studio-border bg-studio px-4 text-studio-foreground sm:px-5">
-      <div className="flex min-w-0 items-center gap-4">
-        <Link href="/" aria-label="Home" className="flex items-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring">
-          <BrandLogo tone="light" withWordmark={false} className="sm:hidden" />
-          <BrandLogo tone="light" className="hidden sm:inline-flex" />
-        </Link>
-        <span className="hidden h-5 w-px bg-studio-border md:block" aria-hidden="true" />
-        <div className="flex min-w-0 items-center gap-2">
-          <h1 className="truncate font-heading text-sm font-semibold sm:text-base">
-            {vehicle.manufacturer} {vehicle.model}{" "}
-            <span className="hidden font-normal text-studio-muted md:inline">{vehicle.variant}</span>
-          </h1>
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-1 [&_button]:text-studio-foreground/85 [&_button:hover]:bg-white/10 [&_button:hover]:text-studio-foreground">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => openDialog("load")}
-          data-testid="open-load"
-          aria-label="Load saved configuration"
-        >
-          <FolderOpen data-icon="inline-start" aria-hidden="true" />
-          <span className="hidden sm:inline">Load</span>
+    <header className={cn("flex h-16 shrink-0 items-center justify-between gap-3 px-4 text-studio-foreground sm:h-[76px] sm:px-6 lg:px-10", className)}>
+      <Link href="/" aria-label="Home" className="flex items-center rounded-full focus-visible:ring-2 focus-visible:ring-ring">
+        <BrandLogo tone="light" withWordmark={false} className="sm:hidden" />
+        <BrandLogo tone="light" className="hidden sm:inline-flex" />
+      </Link>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button variant="ghost" onClick={() => openDialog("load")} data-testid="open-load" aria-label="Load saved configuration" className={iconButton}>
+          <FolderOpen aria-hidden="true" />
+          <span>Load</span>
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => openDialog("save")}
-          data-testid="open-save"
-          aria-label="Save configuration"
-        >
-          <Bookmark data-icon="inline-start" aria-hidden="true" />
-          <span className="hidden sm:inline">Save</span>
+        <Button variant="ghost" onClick={() => openDialog("save")} data-testid="open-save" aria-label="Save configuration" className={iconButton}>
+          <Bookmark aria-hidden="true" />
+          <span>Save</span>
         </Button>
-        <ShareButton />
-        <ResetButton />
+        <ShareButton className={iconButton} />
+        <ResetButton className={iconButton} />
+        {showRequest && (
+          <Button
+            onClick={() => openDialog("request")}
+            data-testid="open-request"
+            className="ml-1 h-11 rounded-full px-5 text-sm font-semibold"
+          >
+            <Send data-icon="inline-start" aria-hidden="true" />
+            Request a quote
+          </Button>
+        )}
       </div>
     </header>
   );

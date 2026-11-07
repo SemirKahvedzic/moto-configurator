@@ -1,20 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Inter } from "next/font/google";
+import { JetBrains_Mono, Sora } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { getSiteUrl, HOME_TITLE, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import "./globals.css";
 
-const inter = Inter({
+const sora = Sora({
+  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   display: "swap",
 });
 
-const heading = Barlow_Condensed({
-  weight: ["500", "600", "700"],
-  variable: "--font-heading",
-  subsets: ["latin"],
+/** Small uppercase labels (view names, "Your build", option groups). */
+const mono = JetBrains_Mono({
+  weight: ["400", "500"],
+  variable: "--font-mono",
+  subsets: ["latin", "latin-ext"],
   display: "swap",
 });
 
@@ -61,12 +63,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#121214",
+  themeColor: "#090b10",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${heading.variable} h-full antialiased`}>
+    <html lang="en" className={`${sora.variable} ${mono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <TooltipProvider>{children}</TooltipProvider>
         <Toaster position="bottom-center" richColors />

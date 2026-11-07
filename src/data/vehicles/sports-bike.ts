@@ -90,12 +90,13 @@ export const sportsBike: Vehicle = {
     imageTemplate: `${TEMPLATE}/${id}.webp`,
   })),
 
+  // Three short categories (one tab each in the options panel): paint, exhaust, seat.
   categories: [
     {
-      id: "exterior",
+      id: "paint",
       index: "01",
-      name: "Exterior",
-      description: "Paint, exhaust and seat: every combination rendered from all four sides.",
+      name: "Paint",
+      description: "Solid, metallic and matt finishes.",
       groups: [
         {
           id: "paint",
@@ -105,6 +106,14 @@ export const sportsBike: Vehicle = {
           display: "swatch",
           options: PAINTS,
         },
+      ],
+    },
+    {
+      id: "exhaust",
+      index: "02",
+      name: "Exhaust",
+      description: "Colour and material of the silencers.",
+      groups: [
         {
           id: "exhaust-color",
           name: "Exhaust colour",
@@ -129,6 +138,14 @@ export const sportsBike: Vehicle = {
             { id: "exhaust-steel", name: "Stainless steel", description: "Polished", price: 0, finish: { metalness: 1, roughness: 0.14 } },
           ],
         },
+      ],
+    },
+    {
+      id: "seat",
+      index: "03",
+      name: "Seat",
+      description: "Material and colour of the seat.",
+      groups: [
         {
           id: "seat-material",
           name: "Seat material",

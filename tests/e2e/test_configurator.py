@@ -57,21 +57,21 @@ def test_select_paint_updates_image_and_every_thumbnail(configurator: Page) -> N
     expect(page.get_by_test_id(f"option-{DEFAULT_PAINT}")).to_have_attribute("aria-checked", "false")
     page.wait_for_selector('[data-testid="vehicle-image"][data-loaded="true"]')
     expect(page.get_by_test_id("vehicle-image")).to_have_attribute("src", re.compile("paint-ocean-blue"))
-    # Every thumbnail is rendered in the chosen colour; none is "representative".
-    thumbs = page.locator("[data-camera-id] img")
-    assert thumbs.count() >= CAMERAS
-    for i in range(thumbs.count()):
-        assert "paint-ocean-blue" in (thumbs.nth(i).get_attribute("src") or "")
+    # The rotation slider offers every view; "Your build" names the paint; nothing is "representative".
+    expect(page.locator("[data-camera-id]")).to_have_count(CAMERAS)
+    expect(page.get_by_test_id("build-card")).to_contain_text("Ocean Blue")
     expect(page.get_by_test_id("representative-notice")).to_have_count(0)
 
 
 def test_exhaust_and_seat_have_their_own_renders_and_turn_the_view(configurator: Page) -> None:
     page = configurator
     viewer = page.get_by_test_id("vehicle-viewer")
+    page.get_by_test_id("tab-exhaust").click()
     page.get_by_test_id("option-exhaust-black").click()
     expect(page.get_by_test_id("option-exhaust-black")).to_have_attribute("aria-checked", "true")
     # The exhaust is on the right of the bike: the stage turns there.
     expect(viewer).to_have_attribute("data-camera", "right")
+    page.get_by_test_id("tab-seat").click()
     page.get_by_test_id("option-seat-tan").click()
     expect(viewer).to_have_attribute("data-camera", "left")
     page.wait_for_selector('[data-testid="vehicle-image"][data-loaded="true"]')
@@ -91,7 +91,7 @@ def test_open_configuration_summary(configurator: Page) -> None:
     expect(dialog).to_contain_text("requesting a quote")
     expect(dialog).not_to_contain_text("Base price")
     expect(page.get_by_test_id("summary-total")).to_have_count(0)
-    page.get_by_test_id("summary-edit-exterior").click()
+    page.get_by_test_id("summary-edit-paint").click()
     expect(dialog).to_be_hidden()
     expect(page.get_by_test_id("option-paint-ocean-blue")).to_be_visible()
     # "View 3D" shows the configured bike in 3D inside the summary; "Back" returns to its image.
@@ -107,6 +107,7 @@ def test_open_configuration_summary(configurator: Page) -> None:
 def test_save_and_restore_configuration(configurator: Page) -> None:
     page = configurator
     page.get_by_test_id("option-paint-ocean-blue").click()
+    page.get_by_test_id("tab-seat").click()
     page.get_by_test_id("option-seat-tan").click()
 
     page.get_by_test_id("open-save").click()
@@ -124,8 +125,9 @@ def test_save_and_restore_configuration(configurator: Page) -> None:
     expect(load_dialog).to_contain_text("E2E blue tan")
     load_dialog.get_by_test_id("load-restore").first.click()
     expect(load_dialog).to_be_hidden()
-    expect(page.get_by_test_id("option-seat-tan")).to_have_attribute("aria-checked", "true")
     expect(page.get_by_test_id("option-paint-ocean-blue")).to_have_attribute("aria-checked", "true")
+    page.get_by_test_id("tab-seat").click()
+    expect(page.get_by_test_id("option-seat-tan")).to_have_attribute("aria-checked", "true")
 
 
 def test_share_link_restores_configuration(configurator: Page) -> None:
@@ -226,15 +228,13 @@ def test_responsive_layout_has_no_horizontal_overflow(page: Page, base_url: str,
 
     page.get_by_test_id("option-paint-ocean-blue").click()
     expect(page.get_by_test_id("option-paint-ocean-blue")).to_have_attribute("aria-checked", "true")
+    # Phones / tablets: the options panel (tabs, choices, Summary / Request) follows the motorcycle.
+    page.get_by_test_id("tab-exhaust").click()
+    expect(page.get_by_test_id("option-exhaust-steel")).to_be_visible()
     price_bar = page.get_by_test_id("price-bar")
-    if viewport[0] < 640:
-        # Phones: the Summary / Request bar sits at the end of the page, not pinned to the bottom.
-        expect(price_bar).not_to_be_in_viewport()
-        price_bar.scroll_into_view_if_needed()
-        expect(price_bar).to_be_in_viewport()
-        page.evaluate("window.scrollTo(0, 0)")
-    else:
-        # Tablets (and desktop): pinned to the bottom of the screen.
-        expect(price_bar).to_be_in_viewport()
+    price_bar.scroll_into_view_if_needed()
+    expect(price_bar).to_be_in_viewport()
+    expect(page.get_by_test_id("open-request")).to_be_visible()
+    page.evaluate("window.scrollTo(0, 0)")
     page.get_by_test_id("camera-rear").click()
     expect(page.get_by_test_id("vehicle-viewer")).to_have_attribute("data-camera", "rear")

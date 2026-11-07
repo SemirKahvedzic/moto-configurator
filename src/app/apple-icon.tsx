@@ -19,7 +19,7 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(160deg, #1b1b1f 0%, #0f0f11 100%)",
+          background: "linear-gradient(160deg, #141820 0%, #090b10 100%)",
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain img only */}

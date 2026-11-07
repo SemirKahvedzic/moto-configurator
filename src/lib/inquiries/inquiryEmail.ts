@@ -32,7 +32,8 @@ const COLORS = {
   ink: "#1c1c1f",
   muted: "#6b6b70",
   line: "#e6e4df",
-  brand: "#fa5f29", // the app's --brand (oklch(0.68 0.2 38))
+  brand: "#5cc8ff", // the app's --brand (electric blue): buttons, the dark header
+  brandText: "#0b6fa8", // the same blue, dark enough for text on the white card
   dark: "#151517",
 };
 
@@ -118,7 +119,7 @@ export function buildInquiryEmail(input: InquiryEmailInput): InquiryEmail {
     .map(
       (block) => `
           <tr>
-            <td style="padding:18px 0 6px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${COLORS.brand};font-weight:600;">
+            <td style="padding:18px 0 6px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${COLORS.brandText};font-weight:600;">
               ${e(block.index)}&nbsp;&nbsp;${e(block.name)}
             </td>
           </tr>

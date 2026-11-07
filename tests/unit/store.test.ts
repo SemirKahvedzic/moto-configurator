@@ -31,7 +31,7 @@ describe("configurator store", () => {
     const state = store.getState();
     expect(state.configuration.selectedOptions.paint).toBe(sportsBike.defaults.paint);
     expect(state.configuration.selectedCameraId).toBe(sportsBike.cameras[0].id);
-    expect(state.activeCategoryId).toBe("exterior");
+    expect(state.activeCategoryId).toBe("paint");
     expect(state.activeDialog).toBeNull();
     expect(state.viewMode).toBe("photo");
   });

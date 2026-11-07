@@ -202,6 +202,9 @@ function VehicleScene({ model, colors, paintFinish, surfaces, interiorFinish, te
   const { scene } = useGLTF(model.url);
   const getThree = useThree((state) => state.get);
   const invalidate = useThree((state) => state.invalidate);
+  // OrbitControls register themselves (makeDefault) after the first render: the framing below runs again once they
+  // exist, otherwise they would start orbiting their default target (the floor) and the model would sit too high.
+  const controlsReady = useThree((state) => Boolean(state.controls));
   // Canvas aspect ratio, rounded so URL-bar resizes on phones do not re-frame the camera on every pixel.
   const aspect = useThree((state) => Math.round((state.size.width / Math.max(1, state.size.height)) * 10) / 10);
   // Presets are tuned for a wide (~16:10) stage; narrower canvases need more distance for the same horizontal extent.
@@ -293,7 +296,7 @@ function VehicleScene({ model, colors, paintFinish, surfaces, interiorFinish, te
     framesDrawn.current = Math.min(framesDrawn.current, 1);
     readyFired.current = false;
     invalidate();
-  }, [staged, preset, resetKey, radius, height, size, animate, model.cameraDistance, model.minZoom, model.maxZoom, getThree, invalidate]);
+  }, [staged, preset, resetKey, radius, height, size, animate, controlsReady, model.cameraDistance, model.minZoom, model.maxZoom, getThree, invalidate]);
 
   // Canvas aspect changed (fullscreen, rotation, resize): keep the user's orbit angle and only scale the
   // distance so the car still fits, instead of re-running the framing above (which would reset the view).
@@ -506,7 +509,8 @@ export function VehicleModelViewer({
   }, [vehicle, applyInterior]);
   const preset = cameraId && model?.cameraPresets ? model.cameraPresets[cameraId] : undefined;
   // Interactive mode: the user orbits freely; presets are only used for the initial framing / "Center camera".
-  const entryPreset = preset ?? model?.cameraPresets?.["front-three-quarter"];
+  // Without a camera the model opens on the vehicle's first preset (its first view).
+  const entryPreset = preset ?? (model?.cameraPresets ? Object.values(model.cameraPresets)[0] : undefined);
   if (!model) return null;
   const scene = { model, colors, paintFinish, surfaces, interiorFinish, preset: entryPreset, animate: interactive, resetKey, onReady };
   const showroom = backdrop?.scene;

@@ -6,6 +6,7 @@ import type { Vehicle } from "@/types/vehicle";
 import type { SavedConfiguration, VehicleConfiguration } from "@/types/configuration";
 import type { InquiryResult } from "@/types/inquiry";
 import { getVehicle } from "@/lib/catalog";
+import { formatCurrency } from "@/lib/configurator/pricing";
 import { decodeShareParam, SHARE_PARAM } from "@/lib/configurator/serialization";
 import { clearDraft } from "@/lib/persistence";
 import { cn } from "@/lib/utils";
@@ -15,11 +16,10 @@ import {
   useConfiguratorStore,
   type ConfiguratorStoreApi,
 } from "@/store/configuratorStore";
-import { ConfigurationSidebar } from "./ConfigurationSidebar";
 import { ConfigurationSummary } from "./ConfigurationSummary";
 import { ConfiguratorHeader } from "./ConfiguratorHeader";
 import { LoadConfigurationModal } from "./LoadConfigurationModal";
-import { PriceSummary } from "./PriceSummary";
+import { BuildCard, OptionsDock } from "./OptionsDock";
 import { RequestConfigurationForm } from "./RequestConfigurationForm";
 import { SaveConfigurationModal } from "./SaveConfigurationModal";
 import { VehicleViewer } from "./VehicleViewer";
@@ -167,20 +167,35 @@ function ConfiguratorShell({ store, persistDraft, onConfigurationChange, onSave,
     return unsubscribe;
   }, [store, vehicle.id, persistDraft]);
 
+  const priceNote = vehicle.showPrices === false ? "Price on request" : `From ${formatCurrency(vehicle.basePrice, vehicle.currency)}`;
+  const title = (
+    <div className="pointer-events-none absolute top-3 left-4 z-[2] flex flex-col gap-1.5 sm:left-6 lg:top-[7.5rem] lg:left-10 lg:gap-2.5">
+      <p className="font-mono text-[10px] tracking-[0.2em] text-brand uppercase lg:text-xs">
+        {[vehicle.variant, priceNote].filter(Boolean).join(" · ")}
+      </p>
+      <h1 className="text-[32px] leading-none font-bold tracking-[-0.02em] text-studio-foreground sm:text-[40px] lg:max-w-[16rem] lg:text-[48px] xl:text-[64px] lg:leading-[0.95] lg:tracking-[-0.03em]">
+        {vehicle.manufacturer} {vehicle.model}
+      </h1>
+    </div>
+  );
+
   return (
     <div
       data-testid="car-configurator"
-      // --viewer-h: height of the preview on phones/tablets, where it stays pinned to the top while
-      // the options scroll underneath (the category tabs stick right below it). svh, not dvh, so the
-      // preview does not resize when the mobile browser toolbar collapses during scrolling.
       className={cn(
-        "flex min-h-dvh flex-col bg-background [--viewer-h:max(300px,min(108vw,660px,58svh))] lg:h-dvh lg:overflow-hidden",
+        "relative flex min-h-dvh flex-col bg-studio text-studio-foreground",
+        // Desktop: one screen, the showroom full-bleed under a transparent header and the floating options.
+        "lg:h-dvh lg:overflow-hidden",
+        // Stage geometry (see VehicleViewer): phones / tablets leave room for the title and the controls;
+        // desktop for the header above and the controls + options panel below.
+        "[--controls-bottom:1rem] [--stage-bottom:6rem] [--stage-zoom:1.3] sm:[--stage-zoom:1] sm:portrait:[--stage-zoom:1.15] lg:portrait:[--stage-zoom:1.25] [--stage-top:5.5rem] [--viewer-h:max(360px,min(62svh,120vw))] sm:[--stage-top:6rem]",
+        "lg:[--controls-bottom:9.75rem] lg:[--stage-bottom:15rem] lg:[--stage-top:5.5rem]",
         className,
       )}
     >
-      <ConfiguratorHeader />
+      <ConfiguratorHeader showRequest={isDesktop} className="relative z-20 lg:absolute lg:inset-x-0 lg:top-0" />
 
-      <div key={visit} className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
+      <div key={visit} className="contents">
         <VehicleViewer
           vehicle={vehicle}
           configuration={configuration}
@@ -191,26 +206,28 @@ function ConfiguratorShell({ store, persistDraft, onConfigurationChange, onSave,
           backdropId={backdropId}
           onBackdropChange={setBackdrop}
           onFullscreenChange={setFullscreen}
-          className="sticky top-0 z-30 h-(--viewer-h) w-full shrink-0 lg:static lg:z-auto lg:h-auto lg:w-auto lg:min-w-0 lg:flex-1"
+          overlay={
+            <>
+              {title}
+              {isDesktop && <BuildCard className="absolute top-[7.5rem] right-10 z-[2] hidden xl:flex" />}
+            </>
+          }
+          className="h-(--viewer-h) w-full shrink-0 lg:absolute lg:inset-0 lg:h-auto"
         />
 
-        <aside
-          aria-label="Configuration options"
-          className="flex flex-1 flex-col bg-background lg:w-[31%] lg:max-w-[470px] lg:min-w-[370px] lg:flex-none lg:border-l"
-        >
-          {/* Below lg the pinned preview + tabs cover the top and the price bar the bottom: keep
-              focused / scrolled-to options clear of both. */}
-          <div className="flex-1 max-lg:[&_*]:scroll-mt-[calc(var(--viewer-h)+3.5rem)] max-lg:[&_*]:scroll-mb-40 lg:min-h-0 lg:overflow-y-auto">
-            <ConfigurationSidebar variant={isDesktop ? "accordion" : "tabs"} />
+        {isDesktop ? (
+          <OptionsDock
+            variant="floating"
+            className="absolute bottom-6 left-1/2 z-20 w-[min(1120px,calc(100%-2rem))] -translate-x-1/2"
+          />
+        ) : (
+          <section aria-label="Configuration options" className="flex flex-1 flex-col">
+            <OptionsDock variant="sheet" className="flex-1" />
             {vehicle.disclaimer && (
-              <footer className="px-5 pt-2 pb-6 text-[11px] leading-relaxed text-muted-foreground">
-                <p>{vehicle.disclaimer}</p>
-              </footer>
+              <p className="bg-card px-4 pb-6 text-[11px] leading-relaxed text-muted-foreground">{vehicle.disclaimer}</p>
             )}
-          </div>
-          {/* Phones: the Summary / Request bar sits at the end of the page instead of being pinned to the bottom. */}
-          <PriceSummary className="sticky bottom-0 z-20 max-sm:static lg:static" />
-        </aside>
+          </section>
+        )}
       </div>
 
       <ConfigurationSummary />

@@ -103,7 +103,7 @@ export function RequestConfigurationForm({ onSubmitted }: RequestConfigurationFo
           <form onSubmit={submit} noValidate data-testid="request-form" className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
               <DialogHeader className="mb-4">
-                <DialogTitle>Request information</DialogTitle>
+                <DialogTitle>Request a quote</DialogTitle>
                 <DialogDescription>
                   Tell us how to reach you. Your configuration summary will be attached to the inquiry.
                 </DialogDescription>

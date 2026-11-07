@@ -22,16 +22,17 @@ An online motorcycle configurator for **Client**, built with Next.js 16 (App Rou
 
 ## Features
 
-- Large stage with four views of the motorcycle (left, front, right, rear), thumbnails that always show the chosen options, swipe / arrow / keyboard navigation and fullscreen mode.
+- "Night showroom" design: the motorcycle full-screen on a lit turntable, a transparent header, the options in a floating glass panel (tabs Paint / Exhaust / Seat) and a "Your build" card. Fonts Sora and JetBrains Mono, one electric-blue accent (`--brand` in `src/app/globals.css`).
+- Four views of the motorcycle (left, front, right, rear) chosen with a rotation slider under the turntable, by swiping on phones or with the arrow keys, and a fullscreen mode.
 - Choosing an option turns the stage to the side where it is seen best (exhaust → right, seat → left).
 - **Photos / 3D** switch: the live 3D view (three.js, loaded on demand) shows the same model with the chosen options; drag to turn, camera presets, "Center camera".
-- Configuration generated entirely from the vehicle data: paint (five colours: solid, metallic and matt), exhaust colour and material, seat material and colour. Compatibility rules (`requires` / `excludes`) are supported and resolved automatically.
+- Configuration generated entirely from the vehicle data (one tab per category): paint (five colours: solid, metallic and matt), exhaust colour and material, seat material and colour. Compatibility rules (`requires` / `excludes`) are supported and resolved automatically.
 - Prices are not shown (`showPrices: false`): summary and inquiry read "price on request". The pricing engine is complete and can be switched on per vehicle.
 - Summary dialog with an image of the final specification and "Edit" links per category.
 - Save / load (browser `localStorage`), reset, share links (`?c=` parameter, validated with Zod) with a link-preview image of the configured motorcycle (`/configurator/<id>/share-image?c=…`), and an inquiry form that is e-mailed to Client.
 - Optional site-wide password (`SITE_PASSWORD`).
 - SEO: metadata, canonical URLs, Open Graph / Twitter images, JSON-LD, `sitemap.xml`, `robots.txt`, favicons. Set `NEXT_PUBLIC_SITE_URL` in production.
-- Responsive: desktop split layout (stage left, options right) and a dedicated phone layout (stage on top, options below, summary bar at the end of the page).
+- Responsive: on desktop and landscape tablets one screen with the floating options panel; on phones and portrait tablets the motorcycle on top (shown larger on phones) and the options as a sheet underneath, with Summary / Request a quote at its end.
 
 ## Getting started
 
@@ -135,7 +136,7 @@ Use this only if the website is a Next.js application (App Router, React 19, Tai
 
 ## Receiving inquiries by e-mail
 
-Every time a visitor sends the **Request information** form, the configurator e-mails Client the request: the customer's name, e-mail, phone, country and message, a picture of the motorcycle they configured, every option they chose, and an **Open configuration** button that opens the configurator with exactly that motorcycle. Pressing **Reply** in the mail program answers the customer directly.
+Every time a visitor sends the **Request a quote** form, the configurator e-mails Client the request: the customer's name, e-mail, phone, country and message, a picture of the motorcycle they configured, every option they chose, and an **Open configuration** button that opens the configurator with exactly that motorcycle. Pressing **Reply** in the mail program answers the customer directly.
 
 The e-mail is sent through an ordinary mailbox (for example `configurator@client.com` at the e-mail provider). You need its outgoing-mail (SMTP) details, which the provider lists under "SMTP", "outgoing server" or "mail client settings".
 
@@ -164,7 +165,7 @@ SMTP_PASSWORD=the-mailbox-or-app-password
 
 `INQUIRY_EMAIL_FROM` is only needed when the sender should differ from `SMTP_USER` (the provider must allow it). To **change or add a recipient** later, edit `INQUIRY_EMAIL_TO` and redeploy; nothing in the code changes.
 
-**3. Send a test.** Open the configurator, choose a motorcycle, press **Request information**, fill in the form with your own details and send. The form should say **Inquiry sent** with a reference number, and the e-mail arrives within a minute. Check the spam folder the first time and mark it "not spam".
+**3. Send a test.** Open the configurator, choose a motorcycle, press **Request a quote**, fill in the form with your own details and send. The form should say **Inquiry sent** with a reference number, and the e-mail arrives within a minute. Check the spam folder the first time and mark it "not spam".
 
 If the form says *"The inquiry could not be sent"*, the mail server refused the login: check the server, port, user name and password (Vercel → the deployment → Logs shows the exact error). If it says *"not sent"* / demo mode, `INQUIRY_EMAIL_TO` or `SMTP_HOST` is missing or the project was not redeployed.
 

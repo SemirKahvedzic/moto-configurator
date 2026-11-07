@@ -2,17 +2,16 @@
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, ChevronLeft, ChevronRight, ImageIcon, Info, Loader2, Maximize2, Minimize2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Box, ImageIcon, Info, Loader2, Maximize2, Minimize2 } from "lucide-react";
 import type { Vehicle } from "@/types/vehicle";
 import type { VehicleConfiguration } from "@/types/configuration";
 import { BACKDROPS, getBackdrop, vehicleForBackdrop } from "@/lib/configurator/backdrops";
 import { getAvailableCameras, resolveCameraImage } from "@/lib/configurator/images";
 import { likelyNextImages, prefetchImages } from "@/lib/configurator/prefetch";
 import { cn } from "@/lib/utils";
-import { CameraSelector } from "./CameraSelector";
 import { RepresentativePreviewNotice } from "./RepresentativePreviewNotice";
-import { SelectionStrip } from "./SelectionStrip";
+import { ViewSlider } from "./ViewSlider";
 
 /** WebGL renderer is loaded only when the user switches to 3D (keeps three.js out of the initial bundle). */
 const VehicleModelViewer = dynamic(
@@ -51,6 +50,8 @@ export interface VehicleViewerProps {
   className?: string;
   /** Lets the parent react to fullscreen (e.g. hide chrome). */
   onFullscreenChange?: (isFullscreen: boolean) => void;
+  /** Laid over the stage (title, "Your build"…); hidden in fullscreen. */
+  overlay?: ReactNode;
 }
 
 
@@ -69,9 +70,16 @@ function nativeFullscreenElement(): Element | null {
 }
 
 const controlClass =
-  "pointer-events-auto flex items-center justify-center rounded-full border border-studio-border bg-black/35 text-studio-foreground backdrop-blur transition hover:bg-black/55 focus-visible:ring-2 focus-visible:ring-ring";
-/** Phones and tablets: the previous / next arrows are bare chevrons, without the round frame. */
-const mobileArrowClass = "max-lg:border-transparent max-lg:bg-transparent max-lg:backdrop-blur-none max-lg:hover:bg-transparent";
+  "glass pointer-events-auto flex shrink-0 items-center justify-center rounded-full text-studio-foreground transition hover:bg-white/12 focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * Where the motorcycle stands in a render: the renders are 16:9 with the wheels on the floor at about 84 % of
+ * the height and the bike about 70 % of the width. The stage box is a size container, so the turntable and the
+ * floor light are placed on the rendered image (contained, centred) whatever the shape of the box.
+ */
+const IMAGE_W = "min(100cqw, 177.78cqh)";
+const IMAGE_H = "min(100cqh, 56.25cqw)";
+const FLOOR_Y = `calc(50cqh + 0.335 * ${IMAGE_H})`;
 
 export function VehicleViewer({
   vehicle,
@@ -84,6 +92,7 @@ export function VehicleViewer({
   onBackdropChange,
   className,
   onFullscreenChange,
+  overlay,
 }: VehicleViewerProps) {
   const has3d = Boolean(vehicle.model3d);
   const is3d = has3d && mode === "3d";
@@ -308,6 +317,9 @@ export function VehicleViewer({
     }
   };
 
+  // The stage box: between the header and the controls (CSS variables set by the configurator layout).
+  const stageBox = "absolute inset-x-0 top-[var(--stage-top,3.5rem)] bottom-[var(--stage-bottom,5.5rem)]";
+
   return (
     <div
       ref={containerRef}
@@ -315,10 +327,10 @@ export function VehicleViewer({
       data-camera={resolved.camera.id}
       data-mode={is3d ? "3d" : "photo"}
       className={cn(
-        "studio-gradient relative flex flex-col text-studio-foreground",
+        "studio-gradient relative flex flex-col overflow-hidden text-studio-foreground",
         className,
         // Last so the overlay wins over the host's height/max-height classes (CSS fallback on iPad/iPhone).
-        isFullscreen && "fixed inset-0 z-50 h-dvh max-h-none min-h-0 w-screen",
+        isFullscreen && "fixed inset-0 z-50 h-dvh max-h-none min-h-0 w-screen [--stage-bottom:7rem] [--stage-top:1.5rem]",
       )}
     >
       <div
@@ -335,47 +347,26 @@ export function VehicleViewer({
           setDragX(0);
         }}
         className={cn(
-          "group relative min-h-0 flex-1 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          "group relative min-h-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           // Horizontal gestures belong to the photo swipe; vertical ones still scroll the page.
           !is3d && "touch-pan-y",
         )}
       >
         {is3d && vehicle.model3d && (
-          <div className={cn("absolute z-[1]", backdrop.scene ? "inset-0" : "inset-x-0 top-14 bottom-5 lg:inset-0")}>
+          <div className={cn("absolute z-[1]", backdrop.scene ? "inset-0" : stageBox)}>
             {/* Interior choices stay in the configuration (summary / request) but are not drawn on the live model: they bleed through the body seams. */}
             <VehicleModelViewer
               vehicle={viewerVehicle}
               selections={configuration.selectedOptions}
+              // Opens on the side that was on screen in the photo view.
+              cameraId={resolved.camera.id}
               applyInterior={false}
               backdrop={backdrop}
               className="h-full w-full"
             />
-            {vehicle.model3d.notice && (
-              <span
-                data-testid="model-notice"
-                role="status"
-                className="pointer-events-none absolute top-3 left-3 inline-flex max-w-[min(85vw,26rem)] items-start gap-1.5 rounded-md border border-studio-border bg-black/45 px-2.5 py-1.5 text-[11px] leading-snug text-studio-foreground/85 backdrop-blur sm:left-4"
-              >
-                <Info className="mt-px size-3.5 shrink-0 text-brand" aria-hidden="true" />
-                <span>{vehicle.model3d.notice}</span>
-              </span>
-            )}
           </div>
         )}
-        <div className={cn("relative h-full w-full", is3d && "hidden")} aria-hidden={is3d}>
-          {/* Ambient backdrop: the thumbnail, blurred and enlarged, fills the studio behind the car. */}
-          <div className="absolute inset-0 overflow-hidden">
-            <Image
-              src={resolved.thumbnailSrc}
-              alt=""
-              aria-hidden="true"
-              fill
-              sizes="320px"
-              className="scale-125 object-cover opacity-20 blur-3xl saturate-125"
-              unoptimized
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-studio/85 via-studio/40 to-studio/90" />
-          </div>
+        <div className={cn("absolute inset-0", is3d && "hidden")} aria-hidden={is3d}>
           {/* Showroom photograph behind exterior views. It stays put while the car layer on top changes (colours,
               views), and both are cropped the same way (cover, full stage), so the car stays on its floor spot. */}
           {stage.scene && (
@@ -384,35 +375,59 @@ export function VehicleViewer({
               alt=""
               aria-hidden="true"
               fill
-              sizes="(min-width: 1024px) 66vw, 100vw"
+              sizes="100vw"
               className="object-cover"
               data-testid="backdrop-plate"
               unoptimized
             />
           )}
-          {/* On phones the car is framed with clear space below the view-mode controls and above the thumbnail strip.
-              Interior views fill the whole stage edge to edge (cropped, never stretched out of proportion). */}
-          <div
-            // Follows the finger while swiping, then glides back.
-            style={{ transform: dragX ? `translateX(${dragX}px)` : undefined, transition: dragX ? "none" : "transform 200ms ease-out" }}
-            className={stage.interior || stage.scene ? "absolute inset-0" : "absolute inset-x-0 top-14 bottom-5 lg:inset-0"}
-          >
-            <Image
-              key={stage.key}
-              data-testid="vehicle-image"
-              data-loaded={loaded ? "true" : "false"}
-              src={stage.shown}
-              alt={resolved.alt}
-              fill
-              loading="eager"
-              fetchPriority="high"
-              sizes="(min-width: 1024px) 66vw, 100vw"
-              className={cn(stage.interior || stage.scene ? "object-cover" : "object-contain", loading ? "animate-view-out" : stage.key > 0 && "animate-view-fade")}
-              // Renders are pre-sized WebP files: serving them as-is keeps one cacheable URL per image (prefetchable).
-              unoptimized
-              onLoad={handleLoaded}
-              onError={() => handleError(stage.shown)}
-            />
+          <div className={stage.interior || stage.scene ? "absolute inset-0" : cn(stageBox, "[container-type:size]")}>
+            {/* Phones show the motorcycle larger than the render's 16:9 frame (its empty sides are cropped). */}
+            <div className={cn("absolute inset-0", !stage.interior && !stage.scene && "scale-[var(--stage-zoom,1)]")}>
+              {!stage.interior && !stage.scene && (
+                <>
+                  {/* Floor light and turntable under the motorcycle. */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgb(150_180_220/0.22),rgb(150_180_220/0.07)_60%,transparent)]"
+                    style={{ left: "50%", top: FLOOR_Y, width: `calc(1.15 * ${IMAGE_W})`, height: `calc(0.42 * ${IMAGE_H})` }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    data-testid="turntable"
+                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-[1.5px] border-white/16"
+                    style={{ left: "50%", top: FLOOR_Y, width: `calc(0.72 * ${IMAGE_W})`, height: `calc(0.16 * ${IMAGE_H})` }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-dashed border-white/10"
+                    style={{ left: "50%", top: FLOOR_Y, width: `calc(0.62 * ${IMAGE_W})`, height: `calc(0.115 * ${IMAGE_H})` }}
+                  />
+                </>
+              )}
+              <div
+                // Follows the finger while swiping, then glides back.
+                style={{ transform: dragX ? `translateX(${dragX}px)` : undefined, transition: dragX ? "none" : "transform 200ms ease-out" }}
+                className="absolute inset-0"
+              >
+                <Image
+                  key={stage.key}
+                  data-testid="vehicle-image"
+                  data-loaded={loaded ? "true" : "false"}
+                  src={stage.shown}
+                  alt={resolved.alt}
+                  fill
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="100vw"
+                  className={cn(stage.interior || stage.scene ? "object-cover" : "object-contain", loading ? "animate-view-out" : stage.key > 0 && "animate-view-fade")}
+                  // Renders are pre-sized WebP files: serving them as-is keeps one cacheable URL per image (prefetchable).
+                  unoptimized
+                  onLoad={handleLoaded}
+                  onError={() => handleError(stage.shown)}
+                />
+              </div>
+            </div>
           </div>
           {/* Light sweep while the next render downloads (fades out once it has been swapped in). */}
           <div
@@ -423,10 +438,6 @@ export function VehicleViewer({
               loading ? "opacity-100" : "opacity-0",
             )}
           />
-          {/* Soft vignette so the photo edges melt into the backdrop. */}
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(95%_85%_at_50%_50%,transparent_65%,oklch(0.13_0.004_270/0.7)_100%)]" />
-          {/* Every view fades into the thumbnail strip below, so stage and strip read as one surface. */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-studio lg:h-24" />
         </div>
 
         {!loaded && !is3d && (
@@ -434,7 +445,7 @@ export function VehicleViewer({
             {/* Appears only on really slow loads; the light sweep covers the usual wait. */}
             <div
               style={{ animationDelay: "1500ms" }}
-              className="animate-in fade-in fill-mode-both flex items-center gap-2 rounded-full bg-black/40 px-3 py-1.5 text-xs text-studio-foreground/80 backdrop-blur duration-200"
+              className="glass animate-in fade-in fill-mode-both flex items-center gap-2 rounded-full px-3 py-1.5 text-xs text-studio-foreground/80 duration-200"
             >
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
               Loading view…
@@ -442,30 +453,13 @@ export function VehicleViewer({
           </div>
         )}
 
-        <div className={cn("pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center justify-between px-2 sm:px-3", is3d && "hidden")}>
-          <button
-            type="button"
-            aria-label="Previous camera"
-            onClick={() => goTo(-1)}
-            className={cn(controlClass, mobileArrowClass, "size-8 lg:size-9 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100")}
-          >
-            <ChevronLeft className="size-4 max-lg:size-5 max-lg:drop-shadow-[0_1px_2px_rgb(0_0_0/0.8)] max-lg:[stroke-width:1.5]" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="Next camera"
-            onClick={() => goTo(1)}
-            className={cn(controlClass, mobileArrowClass, "size-8 lg:size-9 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100")}
-          >
-            <ChevronRight className="size-4 max-lg:size-5 max-lg:drop-shadow-[0_1px_2px_rgb(0_0_0/0.8)] max-lg:[stroke-width:1.5]" aria-hidden="true" />
-          </button>
-        </div>
+        {!isFullscreen && overlay}
 
         {showBackdropPicker && (
           <div
             role="group"
             aria-label="Backdrop"
-            className="absolute top-3 left-3 z-[2] flex items-center rounded-full border border-studio-border bg-black/35 p-0.5 text-[10px] font-medium backdrop-blur lg:text-[11px]"
+            className="glass absolute top-[var(--stage-top,3.5rem)] left-1/2 z-[2] flex -translate-x-1/2 items-center rounded-full p-0.5 text-[11px] font-medium"
           >
             {BACKDROPS.map((option) => (
               <button
@@ -475,10 +469,8 @@ export function VehicleViewer({
                 aria-pressed={option.id === backdrop.id}
                 onClick={() => setBackdropId(option.id)}
                 className={cn(
-                  "flex h-6 items-center rounded-full px-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring lg:h-7 lg:px-2.5",
-                  option.id === backdrop.id
-                    ? "bg-white/15 text-studio-foreground"
-                    : "text-studio-foreground/70 hover:text-studio-foreground",
+                  "flex h-7 items-center rounded-full px-2.5 transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  option.id === backdrop.id ? "bg-white/15 text-studio-foreground" : "text-studio-foreground/70 hover:text-studio-foreground",
                 )}
               >
                 {option.name}
@@ -487,98 +479,76 @@ export function VehicleViewer({
           </div>
         )}
 
-        <div className="absolute top-3 right-3 z-[2] flex items-center gap-2">
-          {/* Phones / tablets: text-only pills and a fullscreen button of the same height as the backdrop switch. */}
-          {has3d && (
-            <div
-              role="group"
-              aria-label="View mode"
-              className="flex items-center rounded-full border border-studio-border bg-black/35 p-0.5 text-[10px] font-medium backdrop-blur lg:text-[11px]"
+        {/* Controls under the motorcycle: photo / 3D, the rotation slider (photos) or the drag hint (3D), fullscreen. */}
+        <div className="absolute inset-x-4 bottom-[var(--controls-bottom,1rem)] z-[2] flex flex-col items-center gap-3">
+          {is3d && vehicle.model3d?.notice && (
+            <span
+              data-testid="model-notice"
+              role="status"
+              className="glass inline-flex max-w-[min(90vw,30rem)] items-start gap-1.5 rounded-xl px-3 py-1.5 text-[11px] leading-snug text-studio-foreground/85"
             >
+              <Info className="mt-px size-3.5 shrink-0 text-brand" aria-hidden="true" />
+              <span>{vehicle.model3d.notice}</span>
+            </span>
+          )}
+          {!is3d && resolved.isRepresentative && (
+            <RepresentativePreviewNotice vehicle={vehicle} groupIds={resolved.unreflectedGroupIds} />
+          )}
+          <div className="flex w-full max-w-[640px] items-center gap-3 sm:gap-5">
+            {/* Photo / 3D and fullscreen side by side; the slider (or the 3D hint) takes the rest of the row. */}
+            <div className="flex shrink-0 items-center gap-2">
+              {has3d && (
+                <div role="group" aria-label="View mode" className="glass flex shrink-0 items-center rounded-full p-[3px] text-xs font-semibold">
+                  <button
+                    type="button"
+                    data-testid="view-mode-photo"
+                    aria-pressed={!is3d}
+                    onClick={() => onModeChange?.("photo")}
+                    className={cn(
+                      "flex h-8 items-center gap-1.5 rounded-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                      !is3d ? "bg-studio-foreground text-studio" : "text-studio-foreground/80 hover:text-studio-foreground",
+                    )}
+                  >
+                    <ImageIcon className="hidden size-3.5 sm:block" aria-hidden="true" />
+                    Photo
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="view-mode-3d"
+                    aria-pressed={is3d}
+                    onClick={() => onModeChange?.("3d")}
+                    className={cn(
+                      "flex h-8 items-center gap-1.5 rounded-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                      is3d ? "bg-studio-foreground text-studio" : "text-studio-foreground/80 hover:text-studio-foreground",
+                    )}
+                  >
+                    <Box className="hidden size-3.5 sm:block" aria-hidden="true" />
+                    3D
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
-                data-testid="view-mode-photo"
-                aria-pressed={!is3d}
-                onClick={() => onModeChange?.("photo")}
-                className={cn(
-                  "flex h-6 items-center rounded-full px-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring lg:h-7 lg:gap-1.5 lg:px-2.5",
-                  !is3d ? "bg-brand text-brand-foreground" : "text-studio-foreground/80 hover:text-studio-foreground",
-                )}
+                onClick={toggleFullscreen}
+                aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+                aria-pressed={isFullscreen}
+                data-testid="fullscreen-toggle"
+                className={cn(controlClass, "size-9")}
               >
-                <ImageIcon className="hidden size-3.5 lg:block" aria-hidden="true" />
-                Photos
-              </button>
-              <button
-                type="button"
-                data-testid="view-mode-3d"
-                aria-pressed={is3d}
-                onClick={() => onModeChange?.("3d")}
-                className={cn(
-                  "flex h-6 items-center rounded-full px-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring lg:h-7 lg:gap-1.5 lg:px-2.5",
-                  is3d ? "bg-brand text-brand-foreground" : "text-studio-foreground/80 hover:text-studio-foreground",
-                )}
-              >
-                <Box className="hidden size-3.5 lg:block" aria-hidden="true" />
-                3D
+                {isFullscreen ? <Minimize2 className="size-4" aria-hidden="true" /> : <Maximize2 className="size-4" aria-hidden="true" />}
               </button>
             </div>
-          )}
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-            aria-pressed={isFullscreen}
-            data-testid="fullscreen-toggle"
-            className={cn(controlClass, "size-7.5 lg:size-9")}
-          >
-            {isFullscreen ? <Minimize2 className="size-3 lg:size-4" aria-hidden="true" /> : <Maximize2 className="size-3 lg:size-4" aria-hidden="true" />}
-          </button>
-        </div>
-
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[2] flex items-end justify-between gap-3 sm:inset-x-4">
-          <div className="flex min-w-0 flex-col items-start gap-2">
-            {/* Photos carry no caption (the camera strip names every view); the 3D mode keeps its compact hint. */}
-            {is3d && (
-              <span
-                className={cn(
-                  "inline-block rounded-full border border-studio-border bg-black/35 font-medium text-studio-foreground/80 uppercase backdrop-blur",
-                  "px-2 py-0.5 text-[9px] tracking-[0.1em] lg:px-2.5 lg:py-1 lg:text-[11px] lg:tracking-[0.14em]",
-                )}
-              >
-                {backdrop.scene ? (
-                  // Showroom: the car turns on the spot, the room (a photograph) stays where it is.
-                  <span>360° · drag to turn the car</span>
-                ) : (
-                  <>
-                    <span className="lg:hidden">360° · drag to rotate · pinch to zoom</span>
-                    <span className="hidden lg:inline">360° view · drag to rotate, scroll to zoom</span>
-                  </>
-                )}
-              </span>
-            )}
-            {!is3d && resolved.isRepresentative && (
-              <RepresentativePreviewNotice vehicle={vehicle} groupIds={resolved.unreflectedGroupIds} />
+            {is3d ? (
+              <p className="flex-1 text-center font-mono text-[10px] tracking-[0.18em] text-studio-muted uppercase sm:text-[11px]">
+                <span className="lg:hidden">Drag to turn · pinch to zoom</span>
+                <span className="hidden lg:inline">Drag to turn · scroll to zoom</span>
+              </p>
+            ) : (
+              <ViewSlider cameras={cameras} selectedCameraId={resolved.camera.id} onSelect={onCameraChange} className="min-w-0 flex-1" />
             )}
           </div>
-          <SelectionStrip
-            vehicle={vehicle}
-            selections={configuration.selectedOptions}
-            groupIds={is3d ? vehicle.visualGroups.exterior : (vehicle.visualGroups[resolved.camera.type] ?? [])}
-            className="hidden max-w-[50%] lg:flex"
-          />
         </div>
       </div>
-
-      {!is3d && (
-        <CameraSelector
-          cameras={cameras}
-          selectedCameraId={resolved.camera.id}
-          onSelect={onCameraChange}
-          selections={configuration.selectedOptions}
-          vehicle={stageVehicle}
-          className={cn("shrink-0", isFullscreen && "pb-safe")}
-        />
-      )}
     </div>
   );
 }
